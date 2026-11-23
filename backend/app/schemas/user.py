@@ -4,13 +4,13 @@ class UserCreate(BaseModel):
     unstop_username: str | None = None
     unstop_email: EmailStr | None = None
     phone_number: str = Field(min_length=10, max_length=10)
-    college_name: str = Field(min_length=10, max_length=200)
+    college_name: str = Field(min_length=1, max_length=200)
 
 class UserUpdate(BaseModel):
     unstop_username: str | None = None
     unstop_email: EmailStr | None = None
-    phone_number: str = Field(default= None, min_length=10, max_length=10)
-    college_name: str = Field(default= None, min_length=10, max_length=200)
+    phone_number: str | None = Field(default= None, min_length=10, max_length=10)
+    college_name: str | None = Field(default= None, min_length=10, max_length=200)
 
 class UserResponse(BaseModel):
     id: int

@@ -1,12 +1,12 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class FacilitiesAvailedCreate(BaseModel):
+class FacilityAvailedCreate(BaseModel):
     facility_id: int = Field(gt=0)
     user_id: int = Field(gt=0)
 
 
-class FacilitiesAvailedResponse(BaseModel):
+class FacilityAvailedResponse(BaseModel):
     id: int
     facility_id: int
     user_id: int

@@ -35,8 +35,8 @@ from app.schemas.facility import (
 )
 
 from app.schemas.facility_availed import (
-    FacilitiesAvailedCreate,
-    FacilitiesAvailedResponse
+    FacilityAvailedCreate,
+    FacilityAvailedResponse
 )
 
 from app.schemas.transaction import (

@@ -4,5 +4,8 @@ from app.repositories.registration import RegistrationRepository
 from app.repositories.team import TeamRepository
 from app.repositories.team_info import TeamInfoRepository
 from app.repositories.facility import FacilityRepository
-from app.repositories.facility_availed import FacilitiesAvailedRepository
+from app.schemas.facility_availed import (
+    FacilityAvailedCreate,
+    FacilityAvailedResponse,
+)
 from app.repositories.transaction import TransactionRepository

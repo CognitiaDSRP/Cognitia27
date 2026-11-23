@@ -1,15 +1,11 @@
-from sqlalchemy import (
-    Integer,
-    ForeignKey,
-    UniqueConstraint
-)
 
+from sqlalchemy import Integer, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 
 
-class Facilities_Availed(Base):
+class FacilityAvailed(Base):
     __tablename__ = "facilities_availed"
 
     __table_args__ = (
