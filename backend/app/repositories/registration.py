@@ -1,3 +1,4 @@
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,6 +24,10 @@ class RegistrationRepository:
         self.db.flush()
         return registration
 
+    def get_all(self) -> list[EventRegistration]:
+        statement = select(EventRegistration)
+        return list(self.db.scalars(statement).all())
+
     def get_by_event_and_user(
         self,
         event_id: int,
@@ -40,20 +45,14 @@ class RegistrationRepository:
         statement = select(EventRegistration).where(
             EventRegistration.event_id == event_id
         )
-
         return list(self.db.scalars(statement).all())
 
     def get_by_user(self, user_id: int) -> list[EventRegistration]:
         statement = select(EventRegistration).where(
             EventRegistration.user_id == user_id
         )
-
         return list(self.db.scalars(statement).all())
 
-    def delete(
-        self,
-        registration: EventRegistration
-    ) -> None:
-
+    def delete(self, registration: EventRegistration) -> None:
         self.db.delete(registration)
         self.db.flush()

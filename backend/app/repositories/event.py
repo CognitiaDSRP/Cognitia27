@@ -1,8 +1,18 @@
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventUpdate
+
+
+URL_FIELDS = (
+    "unstop_url",
+    "rulebook_url",
+    "poster_url",
+    "whatsapp_group_link",
+    "whatsapp_qr_url",
+)
 
 
 class EventRepository:
@@ -11,7 +21,13 @@ class EventRepository:
         self.db = db
 
     def create(self, event_data: EventCreate) -> Event:
-        event = Event(**event_data.model_dump())
+        data = event_data.model_dump()
+
+        for field in URL_FIELDS:
+            if data.get(field) is not None:
+                data[field] = str(data[field])
+
+        event = Event(**data)
         self.db.add(event)
         self.db.flush()
         return event
@@ -37,9 +53,13 @@ class EventRepository:
         return list(self.db.scalars(statement).all())
 
     def update(self, event: Event, event_data: EventUpdate) -> Event:
-        update_data = event_data.model_dump(exclude_unset=True)
+        data = event_data.model_dump(exclude_unset=True)
 
-        for key, value in update_data.items():
+        for field in URL_FIELDS:
+            if field in data and data[field] is not None:
+                data[field] = str(data[field])
+
+        for key, value in data.items():
             setattr(event, key, value)
 
         self.db.flush()

@@ -50,3 +50,7 @@ class TeamInfoRepository:
     def delete(self, member: Team_Info) -> None:
         self.db.delete(member)
         self.db.flush()
+
+    def get_all(self) -> list[Team_Info]:
+        statement = select(Team_Info)
+        return list(self.db.scalars(statement).all())

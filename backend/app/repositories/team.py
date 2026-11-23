@@ -10,6 +10,10 @@ class TeamRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def get_all(self) -> list[Team]:
+        statement = select(Team)
+        return list(self.db.scalars(statement).all())
+
     def create(self, team_data: TeamCreate) -> Team:
         team = Team(**team_data.model_dump())
         self.db.add(team)

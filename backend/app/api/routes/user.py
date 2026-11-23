@@ -11,6 +11,7 @@ from app.schemas.user import (
     UserResponse
 )
 
+
 router = APIRouter(
     prefix="/users",
     tags=["Users"]
@@ -27,20 +28,10 @@ def create_user(
     user_data: UserCreate,
     db: Session = Depends(get_db)
 ):
-
-    print("1. Request received")
-
     repo = UserRepository(db)
 
-    print("2. Repository initialized")
-
     try:
-
-        # Check email only when Unstop email is provided
         if user_data.unstop_email:
-
-            print("Checking existing Unstop email")
-
             existing_user = repo.get_by_email(
                 str(user_data.unstop_email)
             )
@@ -51,24 +42,18 @@ def create_user(
                     detail="Email already registered"
                 )
 
-        print("Calling repository create")
-
         user = repo.create(user_data)
 
-        print("3. User added and flushed")
-
         db.commit()
-
-        print("4. Transaction committed")
-
         db.refresh(user)
-
-        print("5. User refreshed")
 
         return user
 
-    except IntegrityError:
+    except HTTPException:
+        db.rollback()
+        raise
 
+    except IntegrityError:
         db.rollback()
 
         raise HTTPException(
@@ -77,9 +62,7 @@ def create_user(
         )
 
     except Exception:
-
         db.rollback()
-
         raise
 
 
@@ -91,10 +74,7 @@ def create_user(
 def get_all_users(
     db: Session = Depends(get_db)
 ):
-
-    repo = UserRepository(db)
-
-    return repo.get_all()
+    return UserRepository(db).get_all()
 
 
 # GET USER BY ID
@@ -106,10 +86,7 @@ def get_user(
     user_id: int,
     db: Session = Depends(get_db)
 ):
-
-    repo = UserRepository(db)
-
-    user = repo.get_by_id(user_id)
+    user = UserRepository(db).get_by_id(user_id)
 
     if not user:
         raise HTTPException(
@@ -130,7 +107,6 @@ def update_user(
     user_data: UserUpdate,
     db: Session = Depends(get_db)
 ):
-
     repo = UserRepository(db)
 
     user = repo.get_by_id(user_id)
@@ -142,7 +118,6 @@ def update_user(
         )
 
     try:
-
         updated_user = repo.update(user, user_data)
 
         db.commit()
@@ -151,13 +126,16 @@ def update_user(
         return updated_user
 
     except IntegrityError:
-
         db.rollback()
 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Update violates a database constraint"
         )
+
+    except Exception:
+        db.rollback()
+        raise
 
 
 # DELETE USER
@@ -169,7 +147,6 @@ def delete_user(
     user_id: int,
     db: Session = Depends(get_db)
 ):
-
     repo = UserRepository(db)
 
     user = repo.get_by_id(user_id)
@@ -181,7 +158,6 @@ def delete_user(
         )
 
     try:
-
         repo.delete(user)
 
         db.commit()
@@ -189,10 +165,13 @@ def delete_user(
         return None
 
     except IntegrityError:
-
         db.rollback()
 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete user because related records exist"
+            detail="Cannot delete this user because registrations, teams, transactions or other related records exist"
         )
+
+    except Exception:
+        db.rollback()
+        raise

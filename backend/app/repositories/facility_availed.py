@@ -60,3 +60,7 @@ class FacilityAvailedRepository:
     def delete(self, availed: FacilityAvailed) -> None:
         self.db.delete(availed)
         self.db.flush()
+
+    def get_all(self) -> list[FacilityAvailed]:
+        statement = select(FacilityAvailed)
+        return list(self.db.scalars(statement).all())
