@@ -44,6 +44,25 @@ def get_team_member(member_id: int, db: Session = Depends(get_db)):
 
     return member
 
+@router.get("/get_members_of_a_team/{team_id}", response_model=list[TeamInfoResponse])
+def get_team_member(team_id: int, db: Session = Depends(get_db)):
+    team_info = TeamInfoRepository(db).get_by_team(team_id)
+
+    if not team_info:
+        raise HTTPException(status_code=404, detail="Team info for this team_id not found")
+
+    return team_info
+
+
+@router.get("/get_team_info_of_a_user/{user_id}", response_model=list[TeamInfoResponse])
+def get_team_info_of_a_user(user_id: int, db: Session = Depends(get_db)):
+    team_info = TeamInfoRepository(db).get_by_user(user_id)
+
+    if not team_info:
+        raise HTTPException(status_code=404, detail="Teams for this user not found")
+
+    return team_info
+
 
 @router.delete("/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_team_member(member_id: int, db: Session = Depends(get_db)):
