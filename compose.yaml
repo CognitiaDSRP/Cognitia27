@@ -1,0 +1,73 @@
+
+# Shared configuration for both backend modes
+x-backend-common: &backend-common
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+
+  ports:
+    - "8000:8000"
+
+  volumes:
+    - ./backend:/app
+
+  restart: unless-stopped
+
+
+services:
+
+  # LOCAL MODE: FastAPI + local PostgreSQL
+  backend-local:
+    <<: *backend-common
+
+    profiles:
+      - local
+
+    env_file:
+      - ./backend/.env.local
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+  # NEON MODE: FastAPI + Neon PostgreSQL
+  backend-neon:
+    <<: *backend-common
+
+    profiles:
+      - neon
+
+    env_file:
+      - ./backend/.env.neon
+
+
+  # Local PostgreSQL database
+  db:
+    image: postgres:16
+
+    profiles:
+      - local
+
+    environment:
+      POSTGRES_USER: catalyst
+      POSTGRES_PASSWORD: catalyst_local
+      POSTGRES_DB: catalyst
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - catalyst_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catalyst -d catalyst"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+
+volumes:
+  catalyst_postgres_data:
