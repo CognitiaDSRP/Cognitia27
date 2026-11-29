@@ -1,78 +1,26 @@
-
-from sqlalchemy import select
+from uuid import UUID
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
-
 from app.models.user import User
-from app.schemas.user import UserCreate, UserUpdate
+from app.schemas.user import UserUpdate
 
 
 class UserRepository:
-
-    def __init__(self, db: Session):
-        self.db = db
-
-    # CREATE
-    def create(self, user_data: UserCreate) -> User:
-
-        print("A. Entered repository create")
-
-        user = User(**user_data.model_dump())
-        print("B. User object created")
-
-        self.db.add(user)
-        print("C. User added to session")
-
-        self.db.flush()
-        print("D. Database flush successful")
-
-        return user
-
-    # READ BY ID
-    def get_by_id(self, user_id: int) -> User | None:
-
-        statement = select(User).where(User.id == user_id)
-
-        return self.db.scalar(statement)
-
-    # READ ALL
-    def get_all(self) -> list[User]:
-
-        statement = select(User)
-
+    def __init__(self, db: Session): self.db = db
+    def get_by_id(self, user_id: UUID) -> User | None: return self.db.get(User, user_id)
+    def get_by_email(self, email: str) -> User | None: return self.db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+    def get_by_uid(self, uid: str) -> User | None: return self.db.scalar(select(User).where(User.uid == uid))
+    def get_all(self, *, role: str | None = None, limit: int = 20, offset: int = 0) -> list[User]:
+        statement = select(User).order_by(User.last_name, User.first_name).limit(limit).offset(offset)
+        if role is not None: statement = statement.where(User.role == role)
         return list(self.db.scalars(statement).all())
-
-    # READ BY EMAIL
-    def get_by_email(self, email: str) -> User | None:
-
-        statement = select(User).where(
-            User.unstop_email == email
-        )
-
-        return self.db.scalar(statement)
-
-    # READ BY USERNAME
-    def get_by_username(self, username: str) -> User | None:
-
-        statement = select(User).where(
-            User.unstop_username == username
-        )
-
-        return self.db.scalar(statement)
-
-    # UPDATE
-    def update(self, user: User, user_data: UserUpdate) -> User:
-
-        update_data = user_data.model_dump(exclude_unset=True)
-
-        for key, value in update_data.items():
-            setattr(user, key, value)
-
+    def create(self, *, user_id: UUID, uid: str, email: str, first_name: str, last_name: str) -> User:
+        user = User(user_id=user_id, uid=uid, email=email, first_name=first_name, last_name=last_name)
+        self.db.add(user)
         self.db.flush()
-
         return user
-
-    # DELETE
-    def delete(self, user: User) -> None:
-
-        self.db.delete(user)
+    def update(self, user: User, data: UserUpdate) -> User:
+        for key, value in data.model_dump(exclude_unset=True).items():
+            setattr(user, "phone" if key == "phone_number" else key, value)
         self.db.flush()
+        return user

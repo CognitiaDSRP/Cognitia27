@@ -1,80 +1,44 @@
-
-from fastapi import APIRouter, Depends, HTTPException, status
+from uuid import UUID
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-
+from app.api.deps import get_current_user, require_admin
 from app.db.database import get_db
-from app.repositories.team_info import TeamInfoRepository
-from app.schemas.team_info import TeamInfoCreate, TeamInfoResponse
+from app.models.team import Team
+from app.models.team_info import Team_Info
+from app.models.user import User
+from app.schemas.team import TeamJoin
+from app.schemas.team_info import TeamInfoResponse
+from app.services.team import join_team
 
 router = APIRouter(prefix="/team-members", tags=["Team Members"])
 
 
-@router.post("/", response_model=TeamInfoResponse, status_code=status.HTTP_201_CREATED)
-def add_team_member(member_data: TeamInfoCreate, db: Session = Depends(get_db)):
-    repo = TeamInfoRepository(db)
-
+@router.post("/join", status_code=200)
+def legacy_join(data: TeamJoin, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     try:
-        member = repo.create(member_data)
+        team = join_team(db, user, data.join_code)
         db.commit()
-        db.refresh(member)
-        return member
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="Member already belongs to this team or referenced data is invalid"
-        )
+        return {"team_id": team.team_id, "event_id": team.event_id, "team_name": team.team_name}
     except Exception:
         db.rollback()
         raise
 
 
-@router.get("/", response_model=list[TeamInfoResponse])
-def get_all_team_members(db: Session = Depends(get_db)):
-    return TeamInfoRepository(db).get_all()
-
-
-@router.get("/{member_id}", response_model=TeamInfoResponse)
-def get_team_member(member_id: int, db: Session = Depends(get_db)):
-    member = TeamInfoRepository(db).get_by_id(member_id)
-
-    if not member:
-        raise HTTPException(status_code=404, detail="Team member record not found")
-
-    return member
-
 @router.get("/get_members_of_a_team/{team_id}", response_model=list[TeamInfoResponse])
-def get_team_member(team_id: int, db: Session = Depends(get_db)):
-    team_info = TeamInfoRepository(db).get_by_team(team_id)
-
-    if not team_info:
-        raise HTTPException(status_code=404, detail="Team info for this team_id not found")
-
-    return team_info
+def get_members_of_a_team(team_id: int, db: Session = Depends(get_db), _user: User = Depends(get_current_user)):
+    if db.get(Team, team_id) is None: raise HTTPException(404, "Team not found")
+    return list(db.scalars(select(Team_Info).where(Team_Info.team_id == team_id).order_by(Team_Info.user_id)).all())
 
 
 @router.get("/get_team_info_of_a_user/{user_id}", response_model=list[TeamInfoResponse])
-def get_team_info_of_a_user(user_id: int, db: Session = Depends(get_db)):
-    team_info = TeamInfoRepository(db).get_by_user(user_id)
-
-    if not team_info:
-        raise HTTPException(status_code=404, detail="Teams for this user not found")
-
-    return team_info
+def get_team_info_of_a_user(user_id: UUID, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+                            db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    if current.user_id != user_id and current.role != "admin": raise HTTPException(403, "Self or admin access required")
+    return list(db.scalars(select(Team_Info).where(Team_Info.user_id == user_id).order_by(Team_Info.team_id).limit(limit).offset(offset)).all())
 
 
-@router.delete("/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_team_member(member_id: int, db: Session = Depends(get_db)):
-    repo = TeamInfoRepository(db)
-    member = repo.get_by_id(member_id)
-
-    if not member:
-        raise HTTPException(status_code=404, detail="Team member record not found")
-
-    try:
-        repo.delete(member)
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
+@router.get("/", response_model=list[TeamInfoResponse], include_in_schema=False, deprecated=True)
+def get_all_team_info(limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+                      db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    return list(db.scalars(select(Team_Info).order_by(Team_Info.team_id, Team_Info.user_id).limit(limit).offset(offset)).all())

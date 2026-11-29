@@ -1,9 +1,10 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.db.database import get_db
+from app.core.auth import require_admin
 from app.repositories.event import EventRepository
 from app.schemas.event import EventCreate, EventUpdate, EventResponse
 
@@ -22,7 +23,8 @@ router = APIRouter(
 )
 def create_event(
     event_data: EventCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin = Depends(require_admin),
 ):
     repo = EventRepository(db)
 
@@ -53,9 +55,13 @@ def create_event(
     response_model=list[EventResponse]
 )
 def get_all_events(
+    category: str | None = None,
+    event_status: str | None = Query(default=None, alias="status"),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db)
 ):
-    return EventRepository(db).get_all()
+    return EventRepository(db).get_all(category=category, status=event_status, limit=limit, offset=offset)
 
 
 # GET EVENT BY ID
@@ -86,7 +92,8 @@ def get_event(
 def update_event(
     event_id: int,
     event_data: EventUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin = Depends(require_admin),
 ):
     repo = EventRepository(db)
 
@@ -126,7 +133,8 @@ def update_event(
 )
 def delete_event(
     event_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin = Depends(require_admin),
 ):
     repo = EventRepository(db)
 

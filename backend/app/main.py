@@ -1,5 +1,8 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.core.config import settings
 from app.api.routes import (
+    auth,
     user,
     event,
     registration,
@@ -14,8 +17,13 @@ app = FastAPI(
     description= "Backend API for Catalyst Techfest",
     version="1.0.0"
 )
+origins = [origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()]
+if origins:
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
+                       allow_methods=["*"], allow_headers=["*"])
 
 app.include_router(user.router)
+app.include_router(auth.router)
 app.include_router(event.router)
 app.include_router(registration.router)
 app.include_router(team.router)

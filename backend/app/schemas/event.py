@@ -9,7 +9,6 @@ class EventCreate(BaseModel):
     description: str | None = None
     category: str = Field(min_length=1, max_length=50)
 
-    unstop_url: HttpUrl | None = None
     rulebook_url: HttpUrl | None = None
     poster_url: HttpUrl | None = None
 
@@ -18,8 +17,8 @@ class EventCreate(BaseModel):
     start_time: datetime | None = None
     end_time: datetime | None = None
 
-    registration_start: datetime | None = None
-    registration_end: datetime | None = None
+    registration_start_date: datetime | None = None
+    registration_end_date: datetime | None = None
 
     min_team_size: int = Field(default=1, ge=1)
     max_team_size: int = Field(default=1, ge=1)
@@ -40,8 +39,8 @@ class EventCreate(BaseModel):
             if self.end_time <= self.start_time:
                 raise ValueError("End time must be after start time")
 
-        if self.registration_start and self.registration_end:
-            if self.registration_end <= self.registration_start:
+        if self.registration_start_date and self.registration_end_date:
+            if self.registration_end_date <= self.registration_start_date:
                 raise ValueError("Registration end must be after registration start")
 
 
@@ -53,8 +52,8 @@ class EventCreate(BaseModel):
                 [
                     self.start_time,
                     self.end_time,
-                    self.registration_start,
-                    self.registration_end
+                    self.registration_start_date,
+                    self.registration_end_date
                 ]
             ):
                 raise ValueError("Published events require all schedule dates")
@@ -66,7 +65,6 @@ class EventUpdate(BaseModel):
     description: str | None = None
     category: str | None = Field(default=None, min_length=1, max_length=50)
 
-    unstop_url: HttpUrl | None = None
     rulebook_url: HttpUrl | None = None
     poster_url: HttpUrl | None = None
 
@@ -75,8 +73,8 @@ class EventUpdate(BaseModel):
     start_time: datetime | None = None
     end_time: datetime | None = None
 
-    registration_start: datetime | None = None
-    registration_end: datetime | None = None
+    registration_start_date: datetime | None = None
+    registration_end_date: datetime | None = None
 
     min_team_size: int | None = Field(default=None, ge=1)
     max_team_size: int | None = Field(default=None, ge=1)
@@ -90,19 +88,18 @@ class EventUpdate(BaseModel):
 
 
 class EventResponse(BaseModel):
-    id: int
+    event_id: int
     name: str
     description: str | None
     category: str
-    unstop_url: str | None
     rulebook_url: str | None
     poster_url: str | None
     venue: str
 
     start_time: datetime | None
     end_time: datetime | None
-    registration_start: datetime | None
-    registration_end: datetime | None
+    registration_start_date: datetime | None
+    registration_end_date: datetime | None
 
     min_team_size: int
     max_team_size: int

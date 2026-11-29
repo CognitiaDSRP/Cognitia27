@@ -1,25 +1,58 @@
-from pydantic import BaseModel, ConfigDict, Field, EmailStr
+from uuid import UUID
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
 
 class UserCreate(BaseModel):
-    unstop_username: str | None = None
-    unstop_email: EmailStr | None = None
-    phone_number: str = Field(min_length=10, max_length=10)
-    college_name: str = Field(min_length=1, max_length=200)
+    first_name: str = Field(default="", max_length=100)
+    last_name: str = Field(default="", max_length=100)
+    phone: str | None = Field(default=None, max_length=30)
+    email: EmailStr
+    university_id: str | None = Field(default=None, max_length=100)
+    school_name: str | None = Field(default=None, max_length=200)
+
 
 class UserUpdate(BaseModel):
-    unstop_username: str | None = None
-    unstop_email: EmailStr | None = None
-    phone_number: str | None = Field(default= None, min_length=10, max_length=10)
-    college_name: str | None = Field(default= None, min_length=1, max_length=200)
+    phone_number: str = Field(min_length=10, max_length=10, pattern=r"^\d{10}$")
+    school_name: str = Field(min_length=1, max_length=200)
 
-class UserResponse(BaseModel):
-    id: int
-    unstop_username: str|None
-    unstop_email: str|None
-    phone_number: str
-    college_name: str
+    @field_validator("phone_number", "school_name", mode="before")
+    @classmethod
+    def trim_profile_fields(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class UserRoleUpdate(BaseModel):
+    role: str = Field(pattern="^(user|admin)$")
+
+
+class UserPrivate(BaseModel):
+    id: UUID
+    uid: str | None
+    email: EmailStr
+    first_name: str
+    last_name: str
+    phone_number: str | None
+    school_name: str | None
+    role: str
     account_status: str
-    unstop_status: str
 
-    model_config = ConfigDict(from_attributes= True)  
-# bcoz of this pydantic construct response from sqlalchemy, without this pydantic expects dictionary-like input rather than attributes from ORM model
+
+class UserPublic(BaseModel):
+    id: UUID
+    first_name: str
+    last_name: str
+    role: str
+
+
+class UserResponse(UserPrivate):
+    pass
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str = Field(min_length=20)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserPrivate

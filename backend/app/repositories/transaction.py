@@ -1,8 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from uuid import UUID
 
 from app.models.transaction import Transaction
-from app.schemas.transaction import TransactionCreate
 
 
 class TransactionRepository:
@@ -10,10 +10,11 @@ class TransactionRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def create(self, transaction_data: TransactionCreate) -> Transaction:
-        transaction = Transaction(
-            **transaction_data.model_dump()
-        )
+    def create(self, *, user_id, amount, order_id: str, utr: str | None = None,
+               payment_image_url: str | None = None, order_status: str = "awaiting_verification") -> Transaction:
+        transaction = Transaction(user_id=user_id, amount=amount, order_id=order_id,
+                                  utr=utr, payment_image_url=payment_image_url,
+                                  order_status=order_status)
 
         self.db.add(transaction)
         self.db.flush()
@@ -21,7 +22,7 @@ class TransactionRepository:
 
     def get_by_id(self, transaction_id: int) -> Transaction | None:
         statement = select(Transaction).where(
-            Transaction.id == transaction_id
+            Transaction.transaction_id == transaction_id
         )
         return self.db.scalar(statement)
 
@@ -31,7 +32,11 @@ class TransactionRepository:
         )
         return self.db.scalar(statement)
 
-    def get_by_user(self, user_id: int) -> list[Transaction]:
+    def get_by_order_id(self, order_id: str) -> Transaction | None:
+        statement = select(Transaction).where(Transaction.order_id == order_id)
+        return self.db.scalar(statement)
+
+    def get_by_user(self, user_id: UUID) -> list[Transaction]:
         statement = select(Transaction).where(
             Transaction.user_id == user_id
         )

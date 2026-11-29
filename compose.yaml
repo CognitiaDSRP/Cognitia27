@@ -11,12 +11,20 @@ x-backend-common: &backend-common
   volumes:
     - ./backend:/app
 
+  # On Docker Desktop for Windows, host.docker.internal resolves to the host machine.
+  # This lets the container reach the Supabase local stack (ports 54321, 54322, etc.)
+  # that is running on the host (managed by the Supabase CLI, not by this Compose file).
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
   restart: unless-stopped
 
 
 services:
 
-  # LOCAL MODE: FastAPI + local PostgreSQL
+  # LOCAL MODE: FastAPI connected to the Supabase Local Stack (started via `supabase start`)
+  # The Supabase CLI manages its own containers; this service only runs the backend.
+  # DATABASE_URL in .env.local must point to host.docker.internal:54322 (Supabase postgres).
   backend-local:
     <<: *backend-common
 
@@ -26,28 +34,26 @@ services:
     env_file:
       - ./backend/.env.local
 
-    depends_on:
-      db:
-        condition: service_healthy
 
-
-  # NEON MODE: FastAPI + Neon PostgreSQL
-  backend-neon:
+  # SUPABASE MODE: FastAPI connected to hosted Supabase
+  backend-supabase:
     <<: *backend-common
 
     profiles:
-      - neon
+      - supabase
 
     env_file:
-      - ./backend/.env.neon
+      - ./backend/.env.supabase
 
 
-  # Local PostgreSQL database
+  # Legacy standalone PostgreSQL — DISABLED from active profiles.
+  # Preserved so its named volume (catalyst_postgres_data) is never deleted by Compose.
+  # To re-enable: add it back to the "local" profile and restore depends_on in backend-local.
   db:
     image: postgres:16
 
     profiles:
-      - local
+      - _legacy_disabled
 
     environment:
       POSTGRES_USER: catalyst
@@ -71,3 +77,5 @@ services:
 
 volumes:
   catalyst_postgres_data:
+    # Preserved so `docker compose down` does not delete existing data.
+    # Only remove manually after confirming no data is needed.

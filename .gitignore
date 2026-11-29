@@ -1,0 +1,129 @@
+
+# =========================
+# ENVIRONMENT & SECRETS
+# =========================
+.env
+.env.*
+!.env.example
+!.env.local.example
+backend/service_account.json
+backend/client_secret.json
+backend/google_oauth_token.json
+
+# =========================
+# PYTHON
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# =========================
+# VIRTUAL ENVIRONMENTS
+# =========================
+venv/
+.venv/
+env/
+
+# =========================
+# IDE & EDITORS
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# TESTING & COVERAGE
+# =========================
+.pytest_cache/
+.coverage
+htmlcov/
+
+# =========================
+# TYPE CHECKING
+# =========================
+.mypy_cache/
+.pyright/
+
+# =========================
+# LOGS
+# =========================
+*.log
+
+# =========================
+# OS FILES
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# TEMPORARY FILES
+# =========================
+*.tmp
+*.bak
+```
+
+## A few important explanations
+
+| Entry | Why we ignore it |
+|---|---|
+| `.env` | Contains Neon credentials |
+| `venv/` | Your local Python environment |
+| `__pycache__/` | Python-generated cache |
+| `.pytest_cache/` | Temporary testing data |
+| `.vscode/` | Personal editor settings |
+
+**One important thing:** Don't ignore these:
+
+- `alembic/`
+- `alembic/versions/`
+- `alembic.ini`
+- `requirements.txt`
+- `app/`
+
+These are essential project files and must be pushed to GitHub.
+
+## Also create `.env.example`
+
+Keep this in `backend/`:
+
+```env
+DATABASE_URL = postgresql+psycopg://neondb_owner:npg_VxNd7JS9kHiM@ep-sparkling-violet-beywiwh1-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+```
+
+This file is safe to commit because it contains no actual credentials.
+
+<badge color="success">Git configuration ready</badge>
+
+Once saved, we'll return to the Users migration and get that first table created in Neon! 🚀
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Testing and tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.pyright/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak

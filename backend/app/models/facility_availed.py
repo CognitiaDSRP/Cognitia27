@@ -1,5 +1,6 @@
 
-from sqlalchemy import Integer, ForeignKey, UniqueConstraint
+from uuid import UUID
+from sqlalchemy import Integer, ForeignKey, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -27,8 +28,8 @@ class FacilityAvailed(Base):
         nullable=False
     )
 
-    user_id: Mapped[int] = mapped_column(
-        Integer,
-        ForeignKey("users.id"),
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(),
+        ForeignKey("users.user_id"),
         nullable=False
     )

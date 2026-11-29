@@ -7,7 +7,6 @@ from app.schemas.event import EventCreate, EventUpdate
 
 
 URL_FIELDS = (
-    "unstop_url",
     "rulebook_url",
     "poster_url",
     "whatsapp_group_link",
@@ -33,11 +32,14 @@ class EventRepository:
         return event
 
     def get_by_id(self, event_id: int) -> Event | None:
-        statement = select(Event).where(Event.id == event_id)
+        statement = select(Event).where(Event.event_id == event_id)
         return self.db.scalar(statement)
 
-    def get_all(self) -> list[Event]:
-        statement = select(Event)
+    def get_all(self, *, category: str | None = None, status: str | None = None,
+                 limit: int = 20, offset: int = 0) -> list[Event]:
+        statement = select(Event).order_by(Event.event_id).limit(limit).offset(offset)
+        if category is not None: statement = statement.where(Event.category == category)
+        if status is not None: statement = statement.where(Event.status == status)
         return list(self.db.scalars(statement).all())
 
     def get_by_category(self, category: str) -> list[Event]:

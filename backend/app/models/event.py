@@ -39,7 +39,7 @@ class Event(Base):
         ),
 
         CheckConstraint(
-            "registration_end IS NULL OR registration_start IS NULL OR registration_end > registration_start",
+            "registration_end_date IS NULL OR registration_start_date IS NULL OR registration_end_date > registration_start_date",
             name="check_registration_dates"
         ),
 
@@ -54,8 +54,8 @@ class Event(Base):
             OR (
                 start_time IS NOT NULL
                 AND end_time IS NOT NULL
-                AND registration_start IS NOT NULL
-                AND registration_end IS NOT NULL
+                AND registration_start_date IS NOT NULL
+                AND registration_end_date IS NOT NULL
             )
             """,
             name="check_published_event_schedule"
@@ -80,7 +80,7 @@ class Event(Base):
 
         # PRIMARY KEY
 
-    id: Mapped[int] = mapped_column(
+    event_id: Mapped[int] = mapped_column(
             Integer,
             primary_key =True
     )
@@ -101,11 +101,6 @@ class Event(Base):
     )
 
     # EXTERNAL LINKS AND MEDIA
-
-    unstop_url: Mapped[str|None] = mapped_column(
-        String(500),
-        nullable= True
-    )
 
     rulebook_url: Mapped[str|None] = mapped_column(
         String(500),
@@ -139,12 +134,12 @@ class Event(Base):
         nullable=True
     )
 
-    registration_start: Mapped[datetime | None] = mapped_column(
+    registration_start_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True
     )
 
-    registration_end: Mapped[datetime | None] = mapped_column(
+    registration_end_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True
     )

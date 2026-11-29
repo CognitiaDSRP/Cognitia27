@@ -22,8 +22,8 @@ class FacilityRepository:
         )
         return self.db.scalar(statement)
 
-    def get_all(self) -> list[Facility]:
-        statement = select(Facility)
+    def get_all(self, *, limit: int = 20, offset: int = 0) -> list[Facility]:
+        statement = select(Facility).order_by(Facility.id).limit(limit).offset(offset)
         return list(self.db.scalars(statement).all())
 
     def update(

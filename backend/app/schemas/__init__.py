@@ -5,6 +5,7 @@ from app.schemas.user import (
     UserUpdate,
     UserResponse
 )
+from app.schemas.user import GoogleAuthRequest, TokenResponse, UserPrivate, UserPublic, UserRoleUpdate
 
 from app.schemas.event import (
     EventCreate,
@@ -13,6 +14,7 @@ from app.schemas.event import (
 )
 
 from app.schemas.registration import (
+    RegistrationCreate,
     EventRegistrationCreate,
     EventRegistrationResponse
 )
@@ -40,6 +42,11 @@ from app.schemas.facility_availed import (
 )
 
 from app.schemas.transaction import (
-    TransactionCreate,
-    TransactionResponse
+    CheckoutCreate,
+    CheckoutResponse,
+    PaymentSubmission,
+    TransactionResponse,
+    VerifyPayment,
+    TransactionStatusUpdate,
+    AppsScriptOrderUpdate,
 )

@@ -1,177 +1,81 @@
-
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from uuid import UUID
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.exc import IntegrityError
-
+from sqlalchemy.orm import Session
+from app.api.deps import get_current_user, require_admin
 from app.db.database import get_db
+from app.models.user import User
 from app.repositories.user import UserRepository
-from app.schemas.user import (
-    UserCreate,
-    UserUpdate,
-    UserResponse
-)
+from app.schemas.user import UserPrivate, UserPublic, UserRoleUpdate, UserUpdate
+
+router = APIRouter(prefix="/users", tags=["Users"])
 
 
-router = APIRouter(
-    prefix="/users",
-    tags=["Users"]
-)
+def _private(user: User) -> dict:
+    return {"id": user.user_id, "uid": user.uid, "email": user.email, "first_name": user.first_name,
+            "last_name": user.last_name, "phone_number": user.phone, "school_name": user.school_name,
+            "role": user.role, "account_status": user.account_status}
 
 
-# CREATE USER
-@router.post(
-    "/",
-    response_model=UserResponse,
-    status_code=status.HTTP_201_CREATED
-)
-def create_user(
-    user_data: UserCreate,
-    db: Session = Depends(get_db)
-):
-    repo = UserRepository(db)
+def _public(user: User) -> dict:
+    return {"id": user.user_id, "first_name": user.first_name, "last_name": user.last_name, "role": user.role}
 
+
+@router.get("/me", response_model=UserPrivate)
+def get_profile(user: User = Depends(get_current_user)):
+    return _private(user)
+
+
+@router.patch("/me", response_model=UserPrivate)
+def update_profile(data: UserUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if data.phone_number is not None and data.phone_number != data.phone_number.strip():
+        raise HTTPException(422, "phone_number must not contain surrounding whitespace")
+    if data.school_name is not None and not data.school_name.strip():
+        raise HTTPException(422, "school_name cannot be blank")
     try:
-        if user_data.unstop_email:
-            existing_user = repo.get_by_email(
-                str(user_data.unstop_email)
-            )
-
-            if existing_user:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="Email already registered"
-                )
-
-        user = repo.create(user_data)
-
+        user = UserRepository(db).update(user, data)
+        if user.school_name is not None: user.school_name = user.school_name.strip()
         db.commit()
         db.refresh(user)
-
-        return user
-
-    except HTTPException:
+        return _private(user)
+    except IntegrityError as exc:
         db.rollback()
-        raise
-
-    except IntegrityError:
-        db.rollback()
-
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="User already exists or violates a database constraint"
-        )
-
-    except Exception:
-        db.rollback()
-        raise
+        raise HTTPException(409, "Profile conflicts with an existing user") from exc
 
 
-# GET ALL USERS
-@router.get(
-    "/",
-    response_model=list[UserResponse]
-)
-def get_all_users(
-    db: Session = Depends(get_db)
-):
-    return UserRepository(db).get_all()
+@router.get("/", response_model=list[UserPrivate])
+def get_users(role: str | None = Query(default=None, pattern="^(user|admin)$"),
+              limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0),
+              db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    return [_private(user) for user in UserRepository(db).get_all(role=role, limit=limit, offset=offset)]
 
 
-# GET USER BY ID
-@router.get(
-    "/{user_id}",
-    response_model=UserResponse
-)
-def get_user(
-    user_id: int,
-    db: Session = Depends(get_db)
-):
+@router.get("/{user_id}", response_model=UserPrivate | UserPublic)
+def get_user(user_id: UUID, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
     user = UserRepository(db).get_by_id(user_id)
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-
-    return user
+    if user is None: raise HTTPException(404, "User not found")
+    if current.user_id == user_id or current.role == "admin": return _private(user)
+    return _public(user)
 
 
-# UPDATE USER
-@router.patch(
-    "/{user_id}",
-    response_model=UserResponse
-)
-def update_user(
-    user_id: int,
-    user_data: UserUpdate,
-    db: Session = Depends(get_db)
-):
-    repo = UserRepository(db)
+@router.patch("/{user_id}/role", response_model=UserPrivate)
+def update_user_role(user_id: UUID, data: UserRoleUpdate, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    user = UserRepository(db).get_by_id(user_id)
+    if user is None: raise HTTPException(404, "User not found")
+    user.role = data.role
+    db.commit()
+    db.refresh(user)
+    return _private(user)
 
-    user = repo.get_by_id(user_id)
 
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(user_id: UUID, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    user = UserRepository(db).get_by_id(user_id)
+    if user is None: raise HTTPException(404, "User not found")
     try:
-        updated_user = repo.update(user, user_data)
-
+        db.delete(user)
         db.commit()
-        db.refresh(updated_user)
-
-        return updated_user
-
-    except IntegrityError:
+    except IntegrityError as exc:
         db.rollback()
-
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Update violates a database constraint"
-        )
-
-    except Exception:
-        db.rollback()
-        raise
-
-
-# DELETE USER
-@router.delete(
-    "/{user_id}",
-    status_code=status.HTTP_204_NO_CONTENT
-)
-def delete_user(
-    user_id: int,
-    db: Session = Depends(get_db)
-):
-    repo = UserRepository(db)
-
-    user = repo.get_by_id(user_id)
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
-        )
-
-    try:
-        repo.delete(user)
-
-        db.commit()
-
-        return None
-
-    except IntegrityError:
-        db.rollback()
-
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete this user because registrations, teams, transactions or other related records exist"
-        )
-
-    except Exception:
-        db.rollback()
-        raise
+        raise HTTPException(409, "Cannot delete a user with related registrations, teams, transactions or facility records") from exc
+    return Response(status_code=204)

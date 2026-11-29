@@ -1,6 +1,7 @@
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from uuid import UUID
 
 from app.models.registration import EventRegistration
 from app.schemas.registration import EventRegistrationCreate
@@ -31,7 +32,7 @@ class RegistrationRepository:
     def get_by_event_and_user(
         self,
         event_id: int,
-        user_id: int
+        user_id: UUID
     ) -> EventRegistration | None:
 
         statement = select(EventRegistration).where(
@@ -47,7 +48,7 @@ class RegistrationRepository:
         )
         return list(self.db.scalars(statement).all())
 
-    def get_by_user(self, user_id: int) -> list[EventRegistration]:
+    def get_by_user(self, user_id: UUID) -> list[EventRegistration]:
         statement = select(EventRegistration).where(
             EventRegistration.user_id == user_id
         )
