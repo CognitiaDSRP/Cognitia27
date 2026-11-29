@@ -1,25 +1,33 @@
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, Field
+from app.schemas.user import UserPublic
 
 
 class TeamCreate(BaseModel):
     event_id: int = Field(gt=0)
-    leader_id: UUID
-    team_name: str = Field(min_length=1, max_length=120)
+    name: str = Field(min_length=1, max_length=120, validation_alias=AliasChoices("name", "team_name"))
 
 
 class TeamUpdate(BaseModel):
-    team_name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: str | None = Field(default=None, min_length=1, max_length=120, validation_alias=AliasChoices("name", "team_name"))
+
+
+class TeamLeaderUpdate(BaseModel):
+    leader_id: UUID
 
 
 class TeamJoin(BaseModel):
-    join_code: str = Field(min_length=6, max_length=16)
+    join_code: str = Field(min_length=7, max_length=7, pattern="^[A-HJ-NP-Z2-9]{7}$")
 
 
 class TeamResponse(BaseModel):
-    team_id: int
+    id: int
+    name: str
+    join_code: str
     event_id: int
     leader_id: UUID
-    team_name: str
-    join_code: str
-    model_config = ConfigDict(from_attributes=True)
+    min_team_size: int
+    max_team_size: int
+    members_count: int
+    is_valid: bool
+    members: list[UserPublic]

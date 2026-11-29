@@ -79,7 +79,10 @@ def upgrade() -> None:
     ALTER TABLE users ADD COLUMN email varchar(255);
     ALTER TABLE users ADD COLUMN university_id varchar(100);
     ALTER TABLE users ADD COLUMN school_name varchar(200);
-    UPDATE users u SET email=a.email FROM auth.users a WHERE a.id=u.user_id;
+    ALTER TABLE users ADD COLUMN uid varchar(255);
+    ALTER TABLE users ADD COLUMN role varchar(20) NOT NULL DEFAULT 'user';
+    ALTER TABLE users ADD COLUMN account_status varchar(20) NOT NULL DEFAULT 'active';
+    UPDATE users u SET email=lower(a.email) FROM auth.users a WHERE a.id=u.user_id;
     UPDATE users u SET
       first_name=coalesce(a.raw_user_meta_data->>'first_name', split_part(coalesce(a.raw_user_meta_data->>'full_name',''), ' ', 1), ''),
       last_name=coalesce(a.raw_user_meta_data->>'last_name', nullif(substr(coalesce(a.raw_user_meta_data->>'full_name',''), position(' ' in coalesce(a.raw_user_meta_data->>'full_name','')) + 1), ''), '')
@@ -88,6 +91,10 @@ def upgrade() -> None:
     ALTER TABLE users DROP COLUMN phone_number, DROP COLUMN college_name;
     ALTER TABLE users ALTER COLUMN email SET NOT NULL;
     ALTER TABLE users ADD CONSTRAINT uq_users_email UNIQUE(email);
+    CREATE UNIQUE INDEX uq_users_email_lower ON users(lower(email));
+    ALTER TABLE users ADD CONSTRAINT uq_users_uid UNIQUE(uid);
+    ALTER TABLE users ADD CONSTRAINT check_user_role CHECK(role IN ('user','admin'));
+    ALTER TABLE users ADD CONSTRAINT check_user_account_status CHECK(account_status IN ('active','inactive'));
     ALTER TABLE users ADD CONSTRAINT fk_users_auth FOREIGN KEY(user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
     -- Re-key facilities_availed and preserve its rows.
@@ -132,7 +139,10 @@ def upgrade() -> None:
     UPDATE team t SET team_name=(SELECT e.name || ' Team ' || t.team_id FROM events e WHERE e.event_id=t.event_id);
     ALTER TABLE team ALTER COLUMN team_name SET NOT NULL;
     ALTER TABLE team ADD COLUMN join_code varchar(16);
-    UPDATE team SET join_code=upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
+    UPDATE team t SET join_code=(
+      SELECT string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', (get_byte(uuid_send(gen_random_uuid()), n) % 32) + 1, 1), '')
+      FROM generate_series(0,6) AS gs(n)
+    );
     ALTER TABLE team ALTER COLUMN join_code SET NOT NULL;
     ALTER TABLE team ADD CONSTRAINT uq_team_join_code UNIQUE(join_code);
     ALTER TABLE team ADD CONSTRAINT uq_team_event_leader UNIQUE(event_id,leader_id);
@@ -142,7 +152,10 @@ def upgrade() -> None:
     INSERT INTO team_info(team_id,user_id)
       SELECT t.team_id,t.leader_id FROM team t
       WHERE NOT EXISTS (SELECT 1 FROM team_info ti WHERE ti.team_id=t.team_id AND ti.user_id=t.leader_id);
-    ALTER TABLE team_info RENAME COLUMN id TO team_info_id;
+    ALTER TABLE team_info DROP CONSTRAINT team_info_pkey;
+    ALTER TABLE team_info DROP CONSTRAINT uq_team_info;
+    ALTER TABLE team_info DROP COLUMN id;
+    ALTER TABLE team_info ADD PRIMARY KEY(team_id,user_id);
     ALTER TABLE team_info ADD CONSTRAINT fk_team_info_team FOREIGN KEY(team_id) REFERENCES team(team_id) ON DELETE CASCADE;
     ALTER TABLE team_info ADD CONSTRAINT fk_team_info_user FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE RESTRICT;
     """)
@@ -180,6 +193,8 @@ def upgrade() -> None:
     ALTER TABLE users ENABLE ROW LEVEL SECURITY;
     CREATE POLICY users_select_self ON users FOR SELECT TO authenticated USING (auth.uid() = user_id);
     CREATE POLICY users_update_self ON users FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+    REVOKE UPDATE ON users FROM authenticated;
+    GRANT UPDATE(phone, school_name) ON users TO authenticated;
     ALTER TABLE events ENABLE ROW LEVEL SECURITY;
     CREATE POLICY events_read_published ON events FOR SELECT TO anon, authenticated USING (status = 'published');
     ALTER TABLE registration ENABLE ROW LEVEL SECURITY;

@@ -8,7 +8,6 @@ class TeamInfoCreate(BaseModel):
 
 
 class TeamInfoResponse(BaseModel):
-    team_info_id: int
     team_id: int
     user_id: UUID
     model_config = ConfigDict(from_attributes=True)

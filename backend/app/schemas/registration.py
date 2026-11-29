@@ -2,6 +2,10 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class RegistrationCreate(BaseModel):
+    event_id: int = Field(gt=0)
+
+
 class EventRegistrationCreate(BaseModel):
     event_id: int = Field(gt=0)
     user_id: UUID

@@ -1,9 +1,10 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.db.database import get_db
+from app.api.deps import require_admin
 from app.repositories.facility import FacilityRepository
 from app.schemas.facility import (
     FacilityCreate,
@@ -26,7 +27,8 @@ router = APIRouter(
 )
 def create_facility(
     facility_data: FacilityCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
     repo = FacilityRepository(db)
 
@@ -57,9 +59,11 @@ def create_facility(
     response_model=list[FacilityResponse]
 )
 def get_all_facilities(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db)
 ):
-    return FacilityRepository(db).get_all()
+    return FacilityRepository(db).get_all(limit=limit, offset=offset)
 
 
 # GET FACILITY BY ID
@@ -90,7 +94,8 @@ def get_facility(
 def update_facility(
     facility_id: int,
     facility_data: FacilityUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
     repo = FacilityRepository(db)
 
@@ -126,11 +131,14 @@ def update_facility(
 # DELETE FACILITY
 @router.delete(
     "/{facility_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    status_code=status.HTTP_204_NO_CONTENT,
+    include_in_schema=False,
+    deprecated=True,
 )
 def delete_facility(
     facility_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin=Depends(require_admin),
 ):
     repo = FacilityRepository(db)
 

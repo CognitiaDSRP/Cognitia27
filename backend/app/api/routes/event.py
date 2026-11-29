@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -55,9 +55,13 @@ def create_event(
     response_model=list[EventResponse]
 )
 def get_all_events(
+    category: str | None = None,
+    event_status: str | None = Query(default=None, alias="status"),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db)
 ):
-    return EventRepository(db).get_published_events()
+    return EventRepository(db).get_all(category=category, status=event_status, limit=limit, offset=offset)
 
 
 # GET EVENT BY ID
@@ -71,7 +75,7 @@ def get_event(
 ):
     event = EventRepository(db).get_by_id(event_id)
 
-    if not event or event.status != "published":
+    if not event:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Event not found"

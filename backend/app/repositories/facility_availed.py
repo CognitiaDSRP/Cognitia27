@@ -1,5 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from uuid import UUID
 
 from app.models.facility_availed import FacilityAvailed
 from app.schemas.facility_availed import FacilityAvailedCreate
@@ -27,10 +28,10 @@ class FacilityAvailedRepository:
         )
         return self.db.scalar(statement)
 
-    def get_by_user(self, user_id: int) -> list[FacilityAvailed]:
+    def get_by_user(self, user_id: UUID, *, limit: int = 20, offset: int = 0) -> list[FacilityAvailed]:
         statement = select(FacilityAvailed).where(
             FacilityAvailed.user_id == user_id
-        )
+        ).order_by(FacilityAvailed.id).limit(limit).offset(offset)
         return list(self.db.scalars(statement).all())
 
     def get_by_facility(
@@ -47,7 +48,7 @@ class FacilityAvailedRepository:
     def get_by_facility_and_user(
         self,
         facility_id: int,
-        user_id: int
+        user_id: UUID
     ) -> FacilityAvailed | None:
 
         statement = select(FacilityAvailed).where(
@@ -61,6 +62,6 @@ class FacilityAvailedRepository:
         self.db.delete(availed)
         self.db.flush()
 
-    def get_all(self) -> list[FacilityAvailed]:
-        statement = select(FacilityAvailed)
+    def get_all(self, *, limit: int = 20, offset: int = 0) -> list[FacilityAvailed]:
+        statement = select(FacilityAvailed).order_by(FacilityAvailed.id).limit(limit).offset(offset)
         return list(self.db.scalars(statement).all())
