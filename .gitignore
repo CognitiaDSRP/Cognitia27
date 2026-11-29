@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+!.env.local.example
 
 # =========================
 # PYTHON
@@ -95,6 +96,7 @@ Once saved, we'll return to the Users migration and get that first table created
 .env
 .env.*
 !.env.example
+!.env.local.example
 
 # Python virtual environments
 venv/

@@ -6,3 +6,4 @@ from app.models.team_info import Team_Info
 from app.models.facility import Facility
 from app.models.facility_availed import FacilityAvailed
 from app.models.transaction import Transaction
+from app.models.checkout import Checkout

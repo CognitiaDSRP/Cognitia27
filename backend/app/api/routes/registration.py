@@ -1,94 +1,26 @@
-
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
-
+from app.core.auth import get_current_user
 from app.db.database import get_db
-from app.repositories.registration import RegistrationRepository
-from app.schemas.registration import (
-    EventRegistrationCreate,
-    EventRegistrationResponse
-)
+from app.models.event import Event
+from app.models.registration import EventRegistration
+from app.models.team import Team
+from app.models.team_info import Team_Info
+from app.models.user import User
 
-router = APIRouter(
-    prefix="/registrations",
-    tags=["Event Registrations"]
-)
+router = APIRouter(prefix="/registrations", tags=["Event Registrations"])
 
 
-@router.post(
-    "/",
-    response_model=EventRegistrationResponse,
-    status_code=status.HTTP_201_CREATED
-)
-def create_registration(
-    registration_data: EventRegistrationCreate,
-    db: Session = Depends(get_db)
-):
-    repo = RegistrationRepository(db)
-
-    try:
-        registration = repo.create(registration_data)
-        db.commit()
-        db.refresh(registration)
-        return registration
-
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="Registration already exists or referenced user/event is invalid"
-        )
-
-    except Exception:
-        db.rollback()
-        raise
-
-
-@router.get("/", response_model=list[EventRegistrationResponse])
-def get_all_registrations(db: Session = Depends(get_db)):
-    return RegistrationRepository(db).get_all()
-
-
-@router.get(
-    "/event/{event_id}/user/{user_id}",
-    response_model=EventRegistrationResponse
-)
-def get_registration(
-    event_id: int,
-    user_id: int,
-    db: Session = Depends(get_db)
-):
-    registration = RegistrationRepository(db).get_by_event_and_user(
-        event_id,
-        user_id
-    )
-
-    if not registration:
-        raise HTTPException(status_code=404, detail="Registration not found")
-
-    return registration
-
-
-@router.delete(
-    "/event/{event_id}/user/{user_id}",
-    status_code=status.HTTP_204_NO_CONTENT
-)
-def delete_registration(
-    event_id: int,
-    user_id: int,
-    db: Session = Depends(get_db)
-):
-    repo = RegistrationRepository(db)
-
-    registration = repo.get_by_event_and_user(event_id, user_id)
-
-    if not registration:
-        raise HTTPException(status_code=404, detail="Registration not found")
-
-    try:
-        repo.delete(registration)
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
+@router.get("/me")
+def my_registrations(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rows = db.execute(select(EventRegistration, Event).join(Event, Event.event_id == EventRegistration.event_id).where(EventRegistration.user_id == user.user_id)).all()
+    result = []
+    for registration, event in rows:
+        membership = db.scalar(select(Team_Info).join(Team, Team.team_id == Team_Info.team_id).where(Team_Info.user_id == user.user_id, Team.event_id == event.event_id))
+        team = db.get(Team, membership.team_id) if membership else None
+        result.append({"registration_id": registration.registration_id, "event_id": event.event_id,
+                       "event_name": event.name, "category": event.category, "registration_status": registration.status,
+                       "team": ({"team_id": team.team_id, "team_name": team.team_name,
+                                 "join_code": team.join_code if team.leader_id == user.user_id else None} if team else None)})
+    return result

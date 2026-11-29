@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.db.database import get_db
+from app.core.auth import require_admin
 from app.repositories.event import EventRepository
 from app.schemas.event import EventCreate, EventUpdate, EventResponse
 
@@ -22,7 +23,8 @@ router = APIRouter(
 )
 def create_event(
     event_data: EventCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin = Depends(require_admin),
 ):
     repo = EventRepository(db)
 
@@ -55,7 +57,7 @@ def create_event(
 def get_all_events(
     db: Session = Depends(get_db)
 ):
-    return EventRepository(db).get_all()
+    return EventRepository(db).get_published_events()
 
 
 # GET EVENT BY ID
@@ -69,7 +71,7 @@ def get_event(
 ):
     event = EventRepository(db).get_by_id(event_id)
 
-    if not event:
+    if not event or event.status != "published":
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Event not found"
@@ -86,7 +88,8 @@ def get_event(
 def update_event(
     event_id: int,
     event_data: EventUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin = Depends(require_admin),
 ):
     repo = EventRepository(db)
 
@@ -126,7 +129,8 @@ def update_event(
 )
 def delete_event(
     event_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _admin = Depends(require_admin),
 ):
     repo = EventRepository(db)
 
