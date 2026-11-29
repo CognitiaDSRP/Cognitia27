@@ -90,7 +90,8 @@ def submit_payment(db: Session, user: User, order_id: str, amount: Decimal, utr:
     return transaction
 
 
-def verify_payment(db: Session, transaction: Transaction, status: str) -> Transaction:
+def verify_payment(db: Session, transaction: Transaction, status: str, *, reviewer_id: UUID | None = None,
+                   review_reason: str | None = None) -> Transaction:
     if transaction.order_status == status:
         return transaction
     if transaction.order_status not in {"awaiting_verification", "pending"}:
@@ -112,6 +113,9 @@ def verify_payment(db: Session, transaction: Transaction, status: str) -> Transa
                 if (count or 0) < event.min_team_size:
                     raise HTTPException(409, f"Team for {event.name} has not reached its minimum size")
     transaction.order_status = status
+    transaction.reviewed_by = reviewer_id
+    transaction.reviewed_at = datetime.now(timezone.utc)
+    transaction.review_reason = review_reason
     db.query(EventRegistration).filter(EventRegistration.user_id == transaction.user_id,
        EventRegistration.event_id.in_(checkout.event_ids)).update({EventRegistration.status: status}, synchronize_session=False)
     checkout.status = status

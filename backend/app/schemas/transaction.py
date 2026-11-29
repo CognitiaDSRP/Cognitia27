@@ -1,7 +1,7 @@
 from decimal import Decimal
 from datetime import datetime
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
 
 
 class CheckoutCreate(BaseModel):
@@ -34,6 +34,10 @@ class TransactionResponse(BaseModel):
     order_id: str
     order_status: str
     timestamp: datetime
+    reviewed_by: UUID | None = None
+    reviewed_at: datetime | None = None
+    review_reason: str | None = None
+    payment_method: str | None = None
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -42,7 +46,18 @@ class VerifyPayment(BaseModel):
 
 
 class TransactionStatusUpdate(VerifyPayment):
-    pass
+    review_reason: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("review_reason", mode="before")
+    @classmethod
+    def trim_review_reason(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def rejected_payment_requires_reason(self):
+        if self.order_status == "rejected" and not self.review_reason:
+            raise ValueError("A reason is required when rejecting a payment")
+        return self
 
 
 class AppsScriptOrderUpdate(VerifyPayment):

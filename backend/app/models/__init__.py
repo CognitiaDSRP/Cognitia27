@@ -7,3 +7,5 @@ from app.models.facility import Facility
 from app.models.facility_availed import FacilityAvailed
 from app.models.transaction import Transaction
 from app.models.checkout import Checkout
+from app.models.admin_audit import AdminAuditLog
+from app.models.attendance import EventAttendance

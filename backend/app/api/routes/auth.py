@@ -4,12 +4,20 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.security import create_access_token, exchange_google_token_for_supabase_user, verify_google_token
+from app.core.config import settings
 from app.db.database import get_db
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.schemas.user import GoogleAuthRequest, TokenResponse, UserPrivate
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.get("/config")
+def auth_config():
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(503, "Google sign-in is not configured")
+    return {"google_client_id": settings.GOOGLE_CLIENT_ID}
 
 
 def _private(user: User) -> dict:
