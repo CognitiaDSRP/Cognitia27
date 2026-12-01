@@ -8,6 +8,7 @@
 !.env.local.example
 backend/service_account.json
 backend/client_secret.json
+backend/client_secret_local.json
 backend/google_oauth_token.json
 
 # =========================
@@ -121,3 +122,10 @@ prateekgore/
 dependenciesandinstructions/
 dependenciesandinstructions.zip
 
+
+# Local-only dummy frontend
+/mockup/
+/compose.override.yaml
+
+.test-venv/
+.test-venv314/

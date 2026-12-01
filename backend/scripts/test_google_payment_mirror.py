@@ -38,17 +38,17 @@ def main() -> None:
     user = User(
         user_id="00000000-0000-0000-0000-000000000001",
         university_id="TEST-CATALYST-MIRROR",
-        first_name="Dummy", last_name="Payment", email="dummy@example.invalid",
+        first_name="Prateek Sir", last_name="Ji", email="dummy@example.invalid",
         phone="", school_name="Integration Test",
     )
     transaction = Transaction(
-        transaction_id=0, user_id=user.user_id, amount=Decimal("1.00"),
+        transaction_id=3, user_id=user.user_id, amount=Decimal("1.00"),
         utr="DUMMY-MIRROR-TEST", payment_image_url="https://example.invalid/dummy.png",
         order_id="CAT-DUMMY-MIRROR-TEST", order_status="awaiting_verification",
         timestamp=datetime.now(timezone.utc),
     )
     google_payment_mirror.mirror_payment(transaction, user)
-    print("Google Drive upload and spreadsheet upsert succeeded for TEST-CATALYST-MIRROR")
+    print("Google Drive upload and spreadsheet upsert succeeded for vua a (TEST-CATALYST-MIRROR)")
 
 
 if __name__ == "__main__":

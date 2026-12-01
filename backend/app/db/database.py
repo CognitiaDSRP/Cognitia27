@@ -8,7 +8,10 @@ engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
     connect_args={
-        "connect_timeout": 10
+        "connect_timeout": 10,
+        # The Supabase shared transaction pooler does not support prepared
+        # statements; this is harmless when connected through session mode.
+        "prepare_threshold": None,
     }
 )
 

@@ -30,8 +30,23 @@ def exchange_google_token_for_supabase_user(token: str) -> dict:
     try:
         with urlopen(request, timeout=12) as response:
             payload = json.loads(response.read())
-    except (HTTPError, URLError, TimeoutError) as exc:
-        raise HTTPException(401, "Supabase could not establish the Google-authenticated session") from exc
+    except HTTPError as exc:
+        # Supabase Auth returns a safe, user-facing error code/message here (for
+        # example, an invalid API key or a Google provider that is disabled).
+        # Preserve that detail so the dashboard can distinguish configuration
+        # problems from an expired Catalyst session; never include request data.
+        try:
+            error_payload = json.loads(exc.read())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            error_payload = {}
+        detail = (error_payload.get("msg") or error_payload.get("message") or
+                  error_payload.get("error_description") or error_payload.get("error"))
+        if isinstance(detail, dict):
+            detail = detail.get("message") or detail.get("code")
+        safe_detail = " ".join(str(detail).split())[:240] if detail else "request rejected"
+        raise HTTPException(401, f"Supabase Google sign-in failed ({exc.code}): {safe_detail}") from exc
+    except (URLError, TimeoutError) as exc:
+        raise HTTPException(503, "Could not connect to Supabase Auth") from exc
     auth_user = payload.get("user") or {}
     if not auth_user.get("id"):
         raise HTTPException(401, "Supabase response did not include an authenticated user")
