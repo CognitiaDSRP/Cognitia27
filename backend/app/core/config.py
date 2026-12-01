@@ -11,9 +11,9 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
     SERVICE_API_KEY: str | None = None
     CORS_ORIGINS: str = ""
-    GOOGLE_SERVICE_ACCOUNT_FILE: str = "service_account.json"
-    GOOGLE_OAUTH_CLIENT_FILE: str = "client_secret.json"
-    GOOGLE_OAUTH_TOKEN_FILE: str = "google_oauth_token.json"
+    GOOGLE_SERVICE_ACCOUNT_FILE: str = "secrets/service_account.json"
+    GOOGLE_OAUTH_CLIENT_FILE: str = "secrets/client_secret.json"
+    GOOGLE_OAUTH_TOKEN_FILE: str = "secrets/google_oauth_token.json"
     GOOGLE_SPREADSHEET_ID: str = "1aqLHtjwt1g0ogBAmrj4ja-dQyKhcgqAXPjaeFb64WI8"
     GOOGLE_DRIVE_ROOT_ID: str = "1grfYjKpdYqh2htvDF5aL1rg-kex20Nxl"
 
