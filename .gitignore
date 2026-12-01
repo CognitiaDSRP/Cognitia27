@@ -10,9 +10,6 @@ backend/service_account.json
 backend/client_secret.json
 backend/client_secret_local.json
 backend/google_oauth_token.json
-/backend/secrets/*
-!/backend/secrets/.gitkeep
-!/backend/secrets/README.md
 
 # =========================
 # PYTHON
@@ -132,3 +129,6 @@ dependenciesandinstructions.zip
 
 .test-venv/
 .test-venv314/
+/backend/secrets/*
+!/backend/secrets/.gitkeep
+!/backend/secrets/README.md
